@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Guia Circuit lap simulator</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a3a);--ink:light-dark(#10204a,#eef2fb);--mute:light-dark(#51608a,#a9b6d6);--line:light-dark(#d5dbea,#2c3d68);--blue:light-dark(#1746a2,#8db4ff);--sun:#f8c93c;--red:light-dark(#d1351b,#ff8069);--grn:light-dark(#0b7a5a,#5fd3ab);--vio:light-dark(#7a3fa0,#d0a2f2);--tile:#1746a2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance;font-weight:800}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:22px}
+p{margin:.55em 0;max-width:66ch}a{color:inherit}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:var(--sun);color:#10204a;padding-block:clamp(22px,3vw,40px)}
+.top{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:10px 36px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+button{font:700 16px "Alegreya Sans","Gill Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:3px;cursor:pointer;border:2px solid currentColor;background:none;color:inherit}
+.hero button[aria-pressed=true],#play{background:#10204a;color:#fff;border-color:#10204a}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.nums{display:flex;flex-wrap:wrap;gap:6px 30px;margin:14px 0 6px}.nums span{font-size:15px;display:block}
+.num{font-size:clamp(32px,3.6vw,46px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
+#map{width:100%;height:clamp(300px,46vw,540px);display:block}
+#map text{font:700 15px "Alegreya Sans","Gill Sans",sans-serif;fill:#10204a;paint-order:stroke;stroke:#f8c93c;stroke-width:4px}
+svg text{font:14px "Alegreya Sans","Gill Sans",sans-serif;fill:var(--mute)}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:40px;margin-top:14px}
+.chart{width:100%;display:block;touch-action:pan-y}
+.key{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}.key i{display:inline-block;width:22px;border-top:4px solid;vertical-align:middle;margin-right:7px}
+#read{min-height:48px;font-size:15px;font-variant-numeric:tabular-nums}
+.sl{margin-bottom:12px}.sl div{display:flex;justify-content:space-between;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue);margin:0}
+.blue{background:var(--tile);color:#fff}
+.rng{margin-top:26px;display:grid;gap:22px}
+.rng>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 18px;align-items:center}
+.bar{position:relative;height:30px;background:#ffffff2b}
+.bar u{position:absolute;inset-block:0;background:#ffffff59}.bar b{position:absolute;top:-4px;height:38px;width:4px;margin-left:-2px;background:#fff}.bar b.r{background:var(--sun);width:14px;height:14px;top:8px;margin-left:-7px;border-radius:50%}
+.rng small{grid-column:2}small{font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px;margin-top:22px}
+.sec{display:grid;gap:12px;margin-top:18px}.sec>div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 60px;gap:12px;align-items:center;font-size:15px}
+.sec i{display:block;height:11px;background:var(--ink)}.sec i+i{background:var(--red);margin-top:3px}.sec b{text-align:right;font-variant-numeric:tabular-nums}
+.eq{font:15px/1.5 ui-monospace,Menlo,monospace;background:light-dark(#eef2fb,#16274f);padding:8px 12px;overflow-x:auto;white-space:nowrap}
+footer{background:var(--sun);color:#10204a}
+@media(max-width:900px){.lab,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.rng>div{grid-template-columns:minmax(0,1fr)}.rng small{grid-column:1}.sec>div{grid-template-columns:104px minmax(0,1fr) 52px}}
+</style></head><body>
+<header class="band hero"><div class="in top"><div>
+<h1>Guia Circuit lap simulator</h1>
+<p>A physics model of a flying lap at the Macau Grand Prix. It was not fitted to any Macau lap time, and it lands within 1.7 % of three real ones.</p>
+<div class="seg" id="cars"></div>
+<div class="nums"><div><b class="num" id="tsim">–</b><span>Simulated</span></div><div><b class="num" id="treal">–</b><span id="who">Real lap</span></div></div>
+<p id="diff" style="min-height:3em"></p>
+<div class="seg"><button id="play">Race all four cars</button></div></div>
+<svg id="map" role="img" aria-label="The circuit seen at an angle, with its hills raised and the cars moving along it"></svg>
+</div></header>
+
+<section class="band"><div class="in"><h2 id="chead">Speed around the lap</h2>
+<div class="lab"><div><div class="key" id="key"></div>
+<svg id="speed" class="chart" style="height:330px" role="img" aria-label="Speed against distance"></svg>
+<svg id="hill" class="chart" style="height:130px" role="img" aria-label="Height of the road against distance"></svg>
+<div id="read">Move along the chart to compare the cars.</div></div>
+<form id="ctl" onsubmit="return false"><h3 style="margin-bottom:12px" id="cname">Change the car</h3><div id="sl"></div><p id="effect" style="min-height:3em"></p><button type="button" id="reset">Reset the car</button></form></div>
+</div></section>
+
+<section class="band blue"><div class="in"><h2>Does it match real laps?</h2>
+<p>The white line is the simulated lap and the yellow dot is the real qualifying lap. The pale bar is where the simulation could land, because grip, aerodynamics and power are only known roughly.</p>
+<div class="rng" id="rng"></div></div></section>
+
+<section class="band"><div class="in two"><div><h2>Where the Formula 3 lap differs</h2>
+<p>Gabriele Minì’s 2023 lap has five official sector times. The total is close partly because errors cancel: the model is too slow in two sectors and too fast in the other three.</p>
+<div class="key"><span><i style="color:var(--ink)"></i>Real</span><span><i style="color:var(--red)"></i>Simulated</span></div><div class="sec" id="sec"></div></div>
+<div><h2>What decides a lap here</h2><p id="tell"></p><div class="sec" id="sens"></div>
+<p>The hills barely matter: flattening the circuit changes the lap by less than 0.3 s, because time lost climbing comes back going down.</p></div></div></section>
+
+<section class="band" style="padding-top:0"><div class="in"><h2>How it works</h2><div class="two">
+<div><h3>The circuit comes from the street map</h3><p>The lap was traced along real roads in OpenStreetMap. It measured 6,093 m; the official length is 6,120 m.</p></div>
+<div><h3>Height comes from satellites, without the roofs</h3><p>The free 30 m height map includes buildings. Cells covered by buildings are skipped and a low value of the rest is used, which gives a climb of about 34 m. The published figure is “over 30 m”.</p></div>
+<div><h3>The racing line has the least curvature</h3><p>The road is 14 m wide by the sea, 7 m at Melco, and an estimated 9 m on the hill. The line may move anywhere that leaves the car 0.4 m from the barrier.</p></div>
+<div><h3>Three passes give the lap</h3><p>First the speed each corner allows, then accelerating forward, then braking backward. The lowest of the three is the lap.</p><div class="eq">m·v²/R ≤ μ·(m·g + ½ρ·ClA·v²)</div></div>
+</div></div></section>
+
+<section class="band blue"><div class="in"><h2>What it gets wrong</h2><div class="two">
+<div><h3>The cars are estimates</h3><p>Mass and engine power are mostly published. Downforce and tyre grip are not, so they are engineering estimates. 1 % more grip is worth about half a second. No number was fitted, but GT3 power was lowered once, from 385 to 360 kW, after a first run was too fast on the main straight.</p></div>
+<div><h3>Walls and bumps are missing</h3><p>Drivers leave a margin next to the barriers. The model does not know about bumps, camber, tyre temperature or gear changes.</p></div>
+<div><h3>Timing lines are sensitive</h3><p>The fourth timing line is just after the Melco Hairpin, where cars are slow. A 30 m error in its position moves about a second between the last two sectors.</p></div>
+<div><h3>The Formula 1 lap is a “what if”</h3><p>No modern Formula 1 car has raced here, so there is nothing to check it against. The car is the average 2024 car from my <a href="https://github.com/Baroncheong/lap-time-simulator">lap time simulator</a>.</p></div>
+</div></div></section>
+
+<footer class="band"><div class="in"><small>Map: © OpenStreetMap contributors (ODbL), through Overture Maps. Height: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Real laps: <span id="src"></span>. Timing lines: TCR Macau 2023 track map. Independent student project, not associated with the Macau Grand Prix or the FIA.</small></div></footer>
+
+<script src="sim.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p&&p.append(e);return e};
+const clock=t=>{t=Math.round(t*100)/100;return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')},sg=(x,d)=>(x<0?'−':'+')+Math.abs(x).toFixed(d);
+const KEYS=['F3','GT3','TCR','F1'],NAME={F3:'Formula 3',GT3:'GT3',TCR:'TCR',F1:'Formula 1'},COL={F3:'var(--blue)',GT3:'var(--red)',TCR:'var(--grn)',F1:'var(--vio)'},DOT={F3:'#1746a2',GT3:'#d1351b',TCR:'#0b7a5a',F1:'#7a3fa0'};
+const CORNERS=[['Start',0,0,22],['Mandarin',1040,14,20],['Lisboa',1860,0,28],['Maternity',2690,-12,-12],['Police',3870,-12,4],['Melco Hairpin',4594,-14,-12],['Fisherman’s',5244,0,-28],['R Bend',5820,0,26]];
+const SL=[['power','Power at the road','kW',1e3,0,.7,1.3],['mass','Mass','kg',1,0,.8,1.2],['mu','Tyre grip','',1,2,.8,1.2],['cla','Downforce area','m²',1,1,.3,2],['cda','Drag area','m²',1,2,.6,1.5]];
+let T,R,cur='F3',mod={},laps={},X=null,raf=0,P,F;
+const lap=k=>simulate(T,R.cars[k]);
+function pick(k){cur=k;mod={};stop();laps[k]=lap(k);
+ $('cars').innerHTML=KEYS.map(q=>`<button data-k="${q}" aria-pressed="${q===k}">${NAME[q]}</button>`).join('');
+ const c=R.cars[k];$('sl').innerHTML=SL.map(([p,n,,,,a,b])=>`<div class="sl"><div><label for="s-${p}">${n}</label><output id="o-${p}"></output></div><input type="range" id="s-${p}" min="${c[p]*a}" max="${c[p]*b}" step="any"></div>`).join('');
+ for(const[p]of SL)$('s-'+p).oninput=e=>{stop();mod[p]=+e.target.value;run()};
+ $('cname').textContent=`Change the ${NAME[k]} car`;run()}
+function run(){const c={...R.cars[cur],...mod},L=R.laps[cur],on=Object.keys(mod).length;laps[cur]=simulate(T,c);const t=laps[cur].time;
+ $('tsim').textContent=clock(t);$('treal').textContent=L.real?clock(L.real):'none';$('who').textContent=L.real?'Real qualifying lap':'No real lap to compare';
+ $('diff').textContent=on?`With your changes: ${sg(t-L.sim,2)} s against the standard car.`:L.real?`${sg(t-L.real,2)} s (${sg(100*(t/L.real-1),1)} %) against ${L.who}.`:'A prediction only: no modern Formula 1 car has raced here.';
+ for(const[p,,u,s,d]of SL){$('o-'+p).textContent=(c[p]/s).toFixed(d)+(u?' '+u:'');$('s-'+p).value=c[p]}
+ $('effect').textContent=on?`This lap is ${Math.abs(t-L.sim).toFixed(2)} s ${t<L.sim?'faster':'slower'} than the standard car.`:'Move a slider to see what it is worth in seconds.';draw()}
+function axes(s,y0,y1,ticks,unit,km){s.replaceChildren();const w=s.clientWidth,h=s.clientHeight,l=40,b=km?24:8,t=10;
+ const x=m=>l+(w-l-6)*m/6120,y=v=>t+(h-t-b)*(1-(v-y0)/(y1-y0));
+ for(const k of ticks){el('line',{x1:l,x2:w-6,y1:y(k),y2:y(k),stroke:'var(--line)'},s);el('text',{x:l-7,y:y(k)+5,'text-anchor':'end'},s,k)}
+ if(km)for(let m=0;m<6120;m+=w<520?2000:1000)el('text',{x:x(m),y:h-5,'text-anchor':m?'middle':'start'},s,m/1000+(m?'':' km'));
+ el('text',{x:w-6,y:t+14,'text-anchor':'end'},s,unit);return{x,y}}
+const dpath=(a,x,y)=>'M'+a.map((v,i)=>x(T.s[i]).toFixed(1)+' '+y(v).toFixed(1)).join('L');
+function draw(){if(!T)return;const s=$('speed'),g=$('hill');F=axes(s,0,320,[0,100,200,300],'km/h');
+ for(const k of[...KEYS.filter(q=>q!==cur),cur])el('path',{d:dpath(laps[k].v.map(v=>v*3.6),F.x,F.y),fill:'none',stroke:COL[k],'stroke-width':k===cur?3:1.2,opacity:k===cur?1:.55,'stroke-linejoin':'round'},s);
+ const H=axes(g,0,40,[0,20,40],'height, m',1);el('path',{d:dpath(T.z,H.x,H.y)+`L${H.x(6120)} ${H.y(0)}L${H.x(0)} ${H.y(0)}Z`,fill:'var(--sun)'},g);
+ for(const q of[s,g])q.cur=el('line',{y1:6,y2:q.clientHeight-6,stroke:'var(--ink)','stroke-dasharray':'3 3',visibility:'hidden'},q);
+ $('key').innerHTML=KEYS.map(k=>`<span><i style="color:${COL[k]}"></i>${NAME[k]}</span>`).join('');map();show(X)}
+function map(){const m=$('map');m.replaceChildren();const w=m.clientWidth,h=m.clientHeight,n=T.s.length;
+ // look from the south-east, tilted: rotate, squash, then lift by height (six times real)
+ const a=.35,c=Math.cos(a),q=Math.sin(a),u=T.x.map((x,i)=>x*c+T.y[i]*q),g=T.x.map((x,i)=>-(T.y[i]*c-x*q)*.62),v=g.map((y,i)=>y-T.z[i]*6);
+ const x0=Math.min(...u),x1=Math.max(...u),y0=Math.min(...v),y1=Math.max(...g),k=Math.min((w-(w<520?90:110))/(x1-x0),(h-64)/(y1-y0)),ox=(w-k*(x1-x0))/2-k*x0,oy=(h-k*(y1-y0))/2-k*y0;
+ P=i=>{const f=((i%n)+n)%n,A=Math.floor(f),B=(A+1)%n,t=f-A;return[ox+k*(u[A]+(u[B]-u[A])*t),oy+k*(v[A]+(v[B]-v[A])*t)]};
+ const gr=i=>[ox+k*u[i%n],oy+k*g[i%n]],ft=p=>p.map(z=>z.toFixed(1)).join(' ');
+ const walls=[];for(let i=0;i<n;i+=6)walls.push([g[i],i]);walls.sort((a,b)=>a[0]-b[0]);
+ for(const[,i]of walls){const j=Math.min(i+6,n);el('path',{d:`M${ft(P(i))}L${ft(P(j))}L${ft(gr(j))}L${ft(gr(i))}Z`,fill:u[j%n]>u[i]?'#d99a1c':'#e8ae27'},m)}
+ let d='M';for(let i=0;i<n;i+=2)d+=(i?'L':'')+ft(P(i));d+='Z';
+ el('path',{d,fill:'none',stroke:'#fff','stroke-width':10,'stroke-linejoin':'round'},m);el('path',{d,fill:'none',stroke:'#10204a','stroke-width':6,'stroke-linejoin':'round'},m);
+ for(const[t,s,dx,dy]of CORNERS){const p=P(s/6120*n);el('circle',{cx:p[0],cy:p[1],r:4,fill:'#fff'},m);el('text',{x:p[0]+dx,y:p[1]+dy,'text-anchor':dx<0?'end':dx?'start':'middle'},m,t)}
+ m.d={};for(const q of[...KEYS.filter(z=>z!==cur),cur])m.d[q]=el('circle',{r:q===cur?10:8,fill:DOT[q],stroke:'#fff','stroke-width':3},m);
+ dots(X==null?KEYS.map(()=>0):KEYS.map(()=>X))}
+const dots=a=>KEYS.forEach((k,i)=>$('map').d[k].setAttribute('transform',`translate(${P(a[i])})`));
+function show(i){for(const q of[$('speed'),$('hill')]){q.cur.setAttribute('visibility',i==null?'hidden':'visible');if(i!=null)for(const e of['x1','x2'])q.cur.setAttribute(e,F.x(T.s[i]))}
+ if(i!=null)$('read').textContent=`At ${(T.s[i]/1000).toFixed(2)} km: `+KEYS.map(k=>`${NAME[k]} ${(laps[k].v[i]*3.6).toFixed(0)}`).join(', ')+` km/h. Road ${T.z[i].toFixed(0)} m above sea level.`}
+for(const q of['speed','hill'])for(const e of['pointermove','pointerdown'])$(q).addEventListener(e,ev=>{if(!F)return;stop();const r=$(q).getBoundingClientRect();X=Math.max(0,Math.min(T.s.length-1,Math.round((ev.clientX-r.left-40)/(r.width-46)*T.s.length)));show(X);dots(KEYS.map(()=>X))});
+const at=(t,q)=>{let a=0,b=t.length-1;if(q>=t[b])return b-.01;while(b-a>1){const m=(a+b)>>1;t[m]<=q?a=m:b=m}return a+(q-t[a])/(t[b]-t[a])};
+function stop(){cancelAnimationFrame(raf);raf=0;$('play').textContent='Race all four cars'}
+$('play').onclick=()=>{if(!T)return;if(raf)return stop();$('play').textContent='Stop';const t0=performance.now(),end=Math.max(...KEYS.map(k=>laps[k].time));
+ const go=now=>{const t=(now-t0)/1000*8;dots(KEYS.map(k=>at(laps[k].t,t)));if(t>=end)return stop();raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
+$('cars').onclick=e=>{const k=e.target.dataset.k;if(k){X=null;pick(k);$('cars').querySelector(`[data-k=${k}]`).focus()}};
+$('reset').onclick=()=>{mod={};run()};
+const ro=new ResizeObserver(draw);
+Promise.all(['track.json','results.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([t,r])=>{T=t;R=r;for(const k of KEYS)laps[k]=lap(k);
+ const lo=98,hi=158,pc=t=>100*(t-lo)/(hi-lo);
+ $('rng').innerHTML=KEYS.map(k=>{const L=R.laps[k];return`<div><h3>${NAME[k]}</h3><div class="bar"><u style="left:${pc(L.low)}%;width:${pc(L.high)-pc(L.low)}%"></u><b style="left:${pc(L.sim)}%"></b>${L.real?`<b class="r" style="left:${pc(L.real)}%"></b>`:''}</div><small>Simulated ${clock(L.sim)}, likely range ${clock(L.low)} to ${clock(L.high)}. ${L.real?`Real ${clock(L.real)}, ${L.who}: ${sg(L.error_pct,1)} %.`:'No real lap exists.'}</small></div>`}).join('');
+ const L=R.laps.F3,mx=Math.max(...L.splits,...L.real_splits);
+ $('sec').innerHTML=['Start to Lisboa','Lisboa to Maternity','Solitude Esses','Police to Melco','Melco to the line'].map((n,i)=>`<div><span>${n}</span><span><i style="width:${100*L.real_splits[i]/mx}%"></i><i style="width:${100*L.splits[i]/mx}%"></i></span><b>${sg(L.splits[i]-L.real_splits[i],1)} s</b></div>`).join('');
+ $('tell').textContent='Seconds gained or lost by a Formula 3 car when one number rises by 1 %. Tyre grip is worth about three times as much as power.';
+ const E=[['mu','Tyre grip'],['power','Power'],['cla','Downforce'],['cda','Drag'],['mass','Mass']],em=Math.max(...E.map(([k])=>Math.abs(L.effect[k])));
+ $('sens').innerHTML=E.map(([k,n])=>`<div><span>${n}</span><span><i style="width:${100*Math.abs(L.effect[k])/em}%;background:${L.effect[k]<0?'var(--grn)':'var(--red)'}"></i></span><b>${sg(L.effect[k],2)} s</b></div>`).join('');
+ const src=$('src');KEYS.filter(k=>R.laps[k].real).forEach((k,i)=>{if(i)src.append(', ');const a=document.createElement('a');a.href=R.laps[k].source;a.textContent=R.laps[k].who;src.append(a)});
+ pick('F3');for(const q of['speed','map'])ro.observe($(q))}).catch(e=>{$('diff').textContent='The lap data did not load. Reload the page to try again.';console.error(e)});
+}
+</script></body></html>

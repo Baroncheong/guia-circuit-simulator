@@ -1,0 +1,15 @@
+[project]
+name = "guia-circuit-simulator"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy"]
+
+[project.optional-dependencies]
+map = ["pyarrow", "shapely", "tifffile", "imagecodecs"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["guia"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
